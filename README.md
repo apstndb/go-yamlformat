@@ -97,6 +97,12 @@ func main() {
 - `WithMarshalOptions(opts ...yaml.EncodeOption) []yaml.EncodeOption`: Create options with defaults
 - `WithUnmarshalOptions(opts ...yaml.DecodeOption) []yaml.DecodeOption`: Create options with defaults
 
+`MarshalJSON` returns an error when the encoded output is invalid JSON.
+`NewJSONEncoder` rejects non-finite `float64` values by default. To reject
+non-finite values of other float types, use `MarshalJSON` or supply a
+custom marshaler to the streaming encoder. YAML output continues to support
+NaN and infinity.
+
 ### Format Methods
 
 - `(f Format) IsValid() bool`: Check if format is valid
