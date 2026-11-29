@@ -107,7 +107,7 @@ func NewEncoder(w io.Writer, opts ...yaml.EncodeOption) *yaml.Encoder {
 }
 
 // NewJSONEncoder creates a JSON encoder with default options that reject
-// non-finite float32 and float64 values.
+// non-finite float64 values. Use MarshalJSON to validate the entire output.
 func NewJSONEncoder(w io.Writer, opts ...yaml.EncodeOption) *yaml.Encoder {
 	return yaml.NewEncoder(w, jsonEncodeOptions(opts)...)
 }
@@ -116,12 +116,7 @@ func jsonEncodeOptions(opts []yaml.EncodeOption) []yaml.EncodeOption {
 	allOpts := append([]yaml.EncodeOption{}, marshalOptions...)
 	allOpts = append(allOpts,
 		yaml.JSON(),
-		yaml.CustomMarshaler(func(v float64) ([]byte, error) {
-			return marshalJSONFloat(v, 'f', 64)
-		}),
-		yaml.CustomMarshaler(func(v float32) ([]byte, error) {
-			return marshalJSONFloat(float64(v), 'g', 32)
-		}),
+		yaml.CustomMarshaler(marshalJSONFloat64),
 	)
 	return append(allOpts, opts...)
 }

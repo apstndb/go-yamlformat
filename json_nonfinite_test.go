@@ -9,18 +9,17 @@ import (
 func TestJSONRejectsNonFiniteFloats(t *testing.T) {
 	for _, tt := range []struct {
 		name  string
-		value any
+		value float64
 	}{
-		{"float64 NaN", math.NaN()},
-		{"float64 positive infinity", math.Inf(1)},
-		{"float64 negative infinity", math.Inf(-1)},
-		{"float32 NaN", float32(math.NaN())},
-		{"float32 positive infinity", float32(math.Inf(1))},
-		{"float32 negative infinity", float32(math.Inf(-1))},
+		{"NaN", math.NaN()},
+		{"positive infinity", math.Inf(1)},
+		{"negative infinity", math.Inf(-1)},
 	} {
 		t.Run(tt.name, func(t *testing.T) {
-			if got, err := MarshalJSON(tt.value); err == nil || len(got) != 0 {
-				t.Errorf("MarshalJSON() = %q, %v, want no bytes and an error", got, err)
+			for _, value := range []any{tt.value, float32(tt.value)} {
+				if got, err := MarshalJSON(value); err == nil || len(got) != 0 {
+					t.Errorf("MarshalJSON(%T) = %q, %v, want no bytes and an error", value, got, err)
+				}
 			}
 
 			var buf bytes.Buffer

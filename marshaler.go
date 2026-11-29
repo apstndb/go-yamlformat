@@ -26,9 +26,9 @@ func marshalFloat64(v float64) ([]byte, error) {
 	return []byte(str), nil
 }
 
-func marshalJSONFloat(v float64, format byte, bitSize int) ([]byte, error) {
+func marshalJSONFloat64(v float64) ([]byte, error) {
 	if math.IsNaN(v) || math.IsInf(v, 0) {
 		return nil, fmt.Errorf("yamlformat: JSON cannot represent %v", v)
 	}
-	return strconv.AppendFloat(nil, v, format, -1, bitSize), nil
+	return marshalFloat64(v)
 }
