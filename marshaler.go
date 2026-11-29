@@ -1,6 +1,7 @@
 package yamlformat
 
 import (
+	"fmt"
 	"math"
 	"strconv"
 )
@@ -23,4 +24,11 @@ func marshalFloat64(v float64) ([]byte, error) {
 	str := strconv.FormatFloat(v, 'f', -1, 64)
 	
 	return []byte(str), nil
+}
+
+func marshalJSONFloat(v float64, format byte, bitSize int) ([]byte, error) {
+	if math.IsNaN(v) || math.IsInf(v, 0) {
+		return nil, fmt.Errorf("yamlformat: JSON cannot represent %v", v)
+	}
+	return strconv.AppendFloat(nil, v, format, -1, bitSize), nil
 }

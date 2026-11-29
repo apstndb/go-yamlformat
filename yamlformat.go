@@ -3,6 +3,7 @@
 package yamlformat
 
 import (
+	"encoding/json"
 	"fmt"
 	"io"
 	"strings"
@@ -79,12 +80,16 @@ func Marshal(v interface{}, opts ...yaml.EncodeOption) ([]byte, error) {
 	return yaml.MarshalWithOptions(v, allOpts...)
 }
 
-// MarshalJSON marshals data to JSON bytes
+// MarshalJSON marshals data to JSON bytes and rejects invalid JSON output.
 func MarshalJSON(v interface{}, opts ...yaml.EncodeOption) ([]byte, error) {
-	allOpts := append([]yaml.EncodeOption{}, marshalOptions...)
-	allOpts = append(allOpts, yaml.JSON())
-	allOpts = append(allOpts, opts...)
-	return yaml.MarshalWithOptions(v, allOpts...)
+	data, err := yaml.MarshalWithOptions(v, jsonEncodeOptions(opts)...)
+	if err != nil {
+		return nil, err
+	}
+	if !json.Valid(data) {
+		return nil, fmt.Errorf("yamlformat: encoder produced invalid JSON")
+	}
+	return data, nil
 }
 
 // Unmarshal unmarshals YAML/JSON bytes using consistent options
@@ -101,12 +106,24 @@ func NewEncoder(w io.Writer, opts ...yaml.EncodeOption) *yaml.Encoder {
 	return yaml.NewEncoder(w, allOpts...)
 }
 
-// NewJSONEncoder creates a new JSON encoder with consistent options
+// NewJSONEncoder creates a JSON encoder with default options that reject
+// non-finite float32 and float64 values.
 func NewJSONEncoder(w io.Writer, opts ...yaml.EncodeOption) *yaml.Encoder {
+	return yaml.NewEncoder(w, jsonEncodeOptions(opts)...)
+}
+
+func jsonEncodeOptions(opts []yaml.EncodeOption) []yaml.EncodeOption {
 	allOpts := append([]yaml.EncodeOption{}, marshalOptions...)
-	allOpts = append(allOpts, yaml.JSON())
-	allOpts = append(allOpts, opts...)
-	return yaml.NewEncoder(w, allOpts...)
+	allOpts = append(allOpts,
+		yaml.JSON(),
+		yaml.CustomMarshaler(func(v float64) ([]byte, error) {
+			return marshalJSONFloat(v, 'f', 64)
+		}),
+		yaml.CustomMarshaler(func(v float32) ([]byte, error) {
+			return marshalJSONFloat(float64(v), 'g', 32)
+		}),
+	)
+	return append(allOpts, opts...)
 }
 
 // NewEncoderForFormat creates a new encoder for the specified format
